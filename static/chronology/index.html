@@ -149,7 +149,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTi
 
 function init(B){
   R=B.rows;C=B.cast;BK=B.books;C.forEach((c,i)=>{c.idx=i;P[i]=c;c.pages=Object.values(c.refs).reduce((a,b)=>a+b.length,0)});
-  R.forEach(r=>{r.t=(r.s+' '+r.pp.map(i=>P[i].name).join(' ')+' '+r.ct.join(' ')+' '+BK[r.b].short).toLowerCase()});
+  R.forEach(r=>{if(!r.src)r.src=[[r.b,r.p]];r.t=(r.s+' '+r.pp.map(i=>P[i].name).join(' ')+' '+r.ct.join(' ')+' '+r.src.map(([b])=>BK[b].short).join(' ')).toLowerCase()});
   const ev=R.filter(r=>r.k==='event').length,docs=R.filter(r=>r.k==='document').length;
   const days=new Set(R.map(r=>r.y*1e4+r.m*100+r.d)).size;
   $('stats').innerHTML=[[ev.toLocaleString(),'events dated'],[docs.toLocaleString(),'dispatches and documents cited'],[days.toLocaleString(),'distinct days'],[C.length,'people in the cast'],[BK.length+' of '+(BK.length+B.pending.length),'books read so far']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
@@ -158,7 +158,7 @@ function init(B){
   BK.forEach((b,i)=>$('bsel').insertAdjacentHTML('beforeend',`<option value="${i}">${esc(b.short)}</option>`));
   $('axis').innerHTML=Array.from({length:NY},(_,i)=>`<span>${(Y0+i)%20===0?Y0+i:''}</span>`).join('');
   $('srclist').innerHTML='<p class="sub">Books are read in this order, one each night (long books take several). Citations follow Chicago style.</p>'+
-    BK.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">${b.status==='done'?'In the register':'Partly read'}<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>BK[r.b]===b).length.toLocaleString()} entries</span></div></div>`).join('')+
+    BK.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">${b.status==='done'?'In the register':'Partly read'}<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>r.src.some(([x])=>BK[x]===b)).length.toLocaleString()} entries</span></div></div>`).join('')+
     B.pending.filter(p=>p.status==='pending').map(p=>`<div class="src"><div><b>${esc(p.short)}</b><p>${esc(p.cite)}</p></div><div class="st">Queued</div></div>`).join('');
   $('q').addEventListener('input',e=>{st.q=e.target.value.trim().toLowerCase();render()});
   ['event','document'].forEach(k=>$('k-'+k).addEventListener('click',e=>{st.kinds.has(k)?st.kinds.delete(k):st.kinds.add(k);if(!st.kinds.size)st.kinds.add(k);syncTog();render()}));
@@ -180,7 +180,7 @@ function route(){const v=location.hash==='#cast'?'cast':location.hash==='#source
 function match(r,ignoreYear){
   if(!st.kinds.has(r.k))return false;
   if(st.ctry&&!(r.ct.includes(st.ctry)||r.pp.some(i=>P[i].country===st.ctry)))return false;
-  if(st.bk!==''&&r.b!==+st.bk)return false;
+  if(st.bk!==''&&!r.src.some(([x])=>x===+st.bk))return false;
   if(st.person!==null&&!r.pp.includes(st.person))return false;
   if(!ignoreYear&&st.year!==null&&r.y!==st.year)return false;
   if(st.q&&!st.q.split(/\s+/).every(w=>r.t.includes(w)))return false;
@@ -214,7 +214,7 @@ function render(){
     const dk=r.m*100+r.d;
     if(dk!==cd){if(open)h+='</div></div>';cd=dk;open=true;h+=`<div class="day"><div class="dt">${fmtDate(r)}<small>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.UTC(r.y,r.m-1,r.d)).getUTCDay()]}</small></div><div>`}
     const ppl=r.pp.map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
-    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${esc(r.s)}</div><div class="meta"><span class="pg"><span class="bk" title="${esc(BK[r.b].cite)}">${esc(BK[r.b].short)}</span>, p. ${r.p}</span>${ppl}</div></div>`;
+    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${esc(r.s)}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`;
   }
   if(open)h+='</div></div>';
   $('list').innerHTML=h;
@@ -222,7 +222,7 @@ function render(){
 function copyCSV(){
   const rows=R.filter(r=>match(r));
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const out=['date,type,summary,people,powers,source,page'].concat(rows.map(r=>[`${r.y}-${String(r.m).padStart(2,'0')}-${String(r.d).padStart(2,'0')}`,r.k,r.s,r.pp.map(i=>P[i].name).join('; '),r.ct.join('; '),BK[r.b].short,r.p].map(q).join(','))).join('\n');
+  const out=['date,type,summary,people,powers,source,page'].concat(rows.map(r=>[`${r.y}-${String(r.m).padStart(2,'0')}-${String(r.d).padStart(2,'0')}`,r.k,r.s,r.pp.map(i=>P[i].name).join('; '),r.ct.join('; '),r.src.map(([b])=>BK[b].short).join('; '),r.src.map(([,p])=>p).join('; ')].map(q).join(','))).join('\n');
   navigator.clipboard.writeText(out).then(()=>toast(`Copied ${rows.length} rows`),()=>toast('Copy was blocked by the browser'));
 }
 function renderCast(){
