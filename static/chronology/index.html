@@ -83,6 +83,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.nm{font-weight:600;width:24%}
 td .link{font:600 14px "Source Sans 3";color:var(--red);background:none;border:0;cursor:pointer;padding:0;text-align:left}
+td .ref{font-size:13px;color:var(--mute);white-space:nowrap}
 td .pages{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 footer{color:var(--mute);font-size:14px;padding-block:40px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -234,7 +235,7 @@ function renderCast(){
   $('castlist').innerHTML=groups.map(([g,l])=>{
     l.sort(sort==='a'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>rank(b)-rank(a));
     return `<section class="cast-c"><h2>${esc(g)}<small>${l.length}</small></h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th style="text-align:right">Books</th><th style="text-align:right">Dated entries</th></tr></thead><tbody>`+
-    l.map(c=>`<tr><td class="nm">${esc(c.name)}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
+    l.map(c=>`<tr><td class="nm">${esc(c.name)}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}${c.possrc?(/^https?:/.test(c.possrc)?` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Dates of office checked against this page">dates: ${esc(new URL(c.possrc).hostname.replace(/^www\./,''))}</a>`:` <span class="ref" title="Encyclopaedia Britannica, 11th ed. (1910–11), volume:page">dates: ${esc(c.possrc.replace(/^EB1([12]) (\d+):(\d+).*/,(m,e,v,pg)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}, p. ${pg}`).replace(/^EB1([12]) (\d+).*/,(m,e,v)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}`))}</span>`):''}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
     `</tbody></table></div></section>`}).join('')||'<p class="empty">No one matches that search.</p>';
 }
 function compress(p){const o=[];for(let i=0;i<p.length;i++){let j=i;while(j+1<p.length&&p[j+1]===p[j]+1)j++;o.push(j>i?`${p[i]}–${p[j]}`:`${p[i]}`);i=j}return o.join(', ')||'n/a'}
