@@ -157,7 +157,8 @@ function init(B){
   const ev=R.filter(r=>r.k==='event').length,docs=R.filter(r=>r.k==='document').length;
   const days=new Set(R.map(r=>r.y*1e4+r.m*100+r.d)).size;
   $('stats').innerHTML=[[ev.toLocaleString(),'events dated'],[docs.toLocaleString(),'dispatches and documents cited'],[days.toLocaleString(),'distinct days'],[C.length,'people in the cast'],[BK.length+' of '+(BK.length+B.pending.length),'books read so far']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  $('queue').textContent=B.pending.length?`Next up: ${B.pending[0].short}.`:'All queued books are in.';
+  {const cur=B.pending.filter(p=>p.status==='partial'),nxt=B.pending.filter(p=>p.status==='pending');
+   $('queue').textContent=(cur.length?`Now being read: ${cur.map(p=>p.short).join(', ')} (partly entered). `:'')+(nxt.length?`Next up: ${nxt[0].short}.`:cur.length?'':'All queued books are in.');}
   startClock(B.updated);
   ORDER.forEach(c=>$('ctry').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
   BK.forEach((b,i)=>$('bsel').insertAdjacentHTML('beforeend',`<option value="${i}">${esc(b.short)}</option>`));
