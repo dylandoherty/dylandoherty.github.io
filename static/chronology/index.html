@@ -72,6 +72,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .who{font:14px "Source Sans 3";background:var(--chip);color:var(--ink);border:0;border-radius:4px;padding:2px 7px;cursor:pointer}
 .who:hover{background:var(--red);color:#fff}
 .empty{padding:40px 0;color:var(--mute)}
+.gap{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.gap::before,.gap::after{content:"";flex:1;border-top:1px dotted var(--rule)}
+.gap::before{max-width:5.2em}
 .src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .src b{font:600 20px "EB Garamond",serif}.src .st{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}.src .st.done{color:var(--red);font-weight:600}
 .src p{margin:2px 0 0;color:var(--mute);font-size:15px}
@@ -214,6 +217,9 @@ function drawBars(){
        `<i class="e" style="height:${o.e/max*100}%"></i><i class="d" style="height:${o.d/max*100}%"></i></button>`}
   $('bars').innerHTML=h;$('bars').classList.toggle('dim',st.year!==null);
 }
+// Spacer between days: the label says how long nothing is recorded; the space grows with the gap (log scale, capped).
+function gapLabel(n){if(n<14)return `${n} days`;if(n<61)return `${Math.round(n/7)} weeks`;if(n<730){const m=Math.round(n/30.44);return m===1?'1 month':`${m} months`}const y=Math.round(n/365.25*2)/2;return `${y} years`}
+function gapHTML(n){const pad=Math.min(36,Math.round(2+Math.log2(n)*4));return `<div class="gap" style="padding-block:${pad}px" aria-label="${gapLabel(n)} with no entries">${gapLabel(n)}</div>`}
 function fmtDate(r){return r.d2&&r.d2>r.d?`${r.d}–${r.d2} ${MON[r.m-1]}`:`${r.d} ${MON[r.m-1]}`}
 function render(){
   drawBars();
@@ -227,9 +233,12 @@ function render(){
   $('active').innerHTML=chips.length?'Showing only: '+chips.map(([f,l])=>`<button data-f="${f}" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join(''):'';
   $('count').textContent=`${rows.length.toLocaleString()} entries`;
   if(!rows.length){$('list').innerHTML='<p class="empty">Nothing matches these filters. Remove one above, or switch on Documents.</p>';return}
-  let h='',cy=null,cd=null,open=false;
+  let h='',cy=null,cd=null,open=false,prev=null;
   const ycount={};rows.forEach(r=>ycount[r.y]=(ycount[r.y]||0)+1);
   for(const r of rows){
+    const t=Date.UTC(r.y,r.m-1,r.d),gd=prev===null?0:Math.round((t-prev)/864e5);
+    if(gd>1){if(open)h+='</div></div>';open=false;cd=null;h+=gapHTML(gd)}
+    prev=t;
     if(r.y!==cy){if(open)h+='</div></div>';open=false;cy=r.y;cd=null;h+=`<h2 class="yr" id="y${r.y}">${r.y}<small>${ycount[r.y]} ${ycount[r.y]===1?'entry':'entries'}</small></h2>`}
     const dk=r.m*100+r.d;
     if(dk!==cd){if(open)h+='</div></div>';cd=dk;open=true;h+=`<div class="day"><div class="dt">${fmtDate(r)}<small>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.UTC(r.y,r.m-1,r.d)).getUTCDay()]}</small></div><div>`}
