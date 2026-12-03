@@ -57,8 +57,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .active{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;color:var(--mute);padding-top:10px;min-height:10px}
 .active button{font:14px "Source Sans 3";border:1px solid var(--red);color:var(--red);background:none;border-radius:20px;padding:4px 10px;cursor:pointer}
 .count{color:var(--mute);font-size:14px;margin-left:auto}
-.yr{font:600 34px/1 "EB Garamond",serif;margin:34px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.yr small{font:400 14px "Source Sans 3";color:var(--mute)}
+details.f>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;font-family:"EB Garamond",Georgia,serif;font-weight:600}
+details.f>summary::-webkit-details-marker{display:none}
+details.f>summary::before{content:"";flex:none;width:.42em;height:.42em;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);margin-right:.25em;position:relative;top:-.12em;transition:transform .15s}
+details.f[open]>summary::before{transform:rotate(45deg);top:-.22em}
+details.f>summary:hover::before{border-color:var(--red)}
+details.f>summary small{margin-left:auto;font:400 14px "Source Sans 3",sans-serif;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+details.f>summary{position:sticky;background:var(--bg)}
+details.dec>summary{top:var(--ctl,0px);z-index:4;font-size:clamp(26px,3vw,32px);line-height:1.1;padding:16px 0 8px;border-bottom:2px solid var(--ink)}
+details.dec>summary .yrs{font:400 15px "Source Sans 3",sans-serif;color:var(--mute)}
+details.yr>summary{top:calc(var(--ctl,0px) + var(--dh,58px));z-index:3;font-size:24px;line-height:1.15;padding:10px 0 6px;border-bottom:1px solid var(--rule)}
+details.mo>summary{top:calc(var(--ctl,0px) + var(--dh,58px) + var(--yh,44px));z-index:2;font-size:19px;line-height:1.2;padding:8px 0 6px;border-bottom:1px solid var(--rule)}
+.f>.body{padding-left:clamp(10px,2.2vw,26px)}
+details.mo>.body{padding-left:0;margin-left:clamp(10px,2.2vw,26px);border-left:2px solid var(--rule);padding-left:12px;margin-bottom:6px}
+.none{color:var(--mute);font-size:14px;font-style:italic;padding:6px 0 6px 1.35em}
+.none.yr-none{padding-block:10px;border-bottom:1px solid var(--rule)}
+.none.dec-none{padding-block:16px;border-bottom:2px solid var(--rule);font-size:15px}
+.foldall{display:flex;gap:6px}
 .day{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .dt{font:600 20px/1.2 "EB Garamond",serif;white-space:nowrap;text-align:right}
 .dt small{display:block;font:400 13px "Source Sans 3";color:var(--mute)}
@@ -72,9 +87,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .who{font:14px "Source Sans 3";background:var(--chip);color:var(--ink);border:0;border-radius:4px;padding:2px 7px;cursor:pointer}
 .who:hover{background:var(--red);color:#fff}
 .empty{padding:40px 0;color:var(--mute)}
-.gap{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
-.gap::before,.gap::after{content:"";flex:1;border-top:1px dotted var(--rule)}
-.gap::before{max-width:5.2em}
 .src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .src b{font:600 20px "EB Garamond",serif}.src .st{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}.src .st.done{color:var(--red);font-weight:600}
 .src p{margin:2px 0 0;color:var(--mute);font-size:15px}
@@ -93,7 +105,7 @@ td .pages{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow
 footer{color:var(--mute);font-size:14px;padding-block:40px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.toast,details.f>summary::before{transition:none}}
 @media(max-width:700px){.axis span{font-size:12px}.bars{height:110px;gap:0}}
 @media(max-width:600px){.day{grid-template-columns:4.2em minmax(0,1fr);gap:10px}.dt{font-size:17px}.controls{position:static}select{flex:1 1 100%}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;width:auto}td.n{text-align:left}.stack td.n::before{content:attr(data-l) ": ";color:var(--mute)}}
 </style>
@@ -122,6 +134,7 @@ footer{color:var(--mute);font-size:14px;padding-block:40px}
     </div>
     <select id="ctry" aria-label="Power"><option value="">All powers</option></select>
     <select id="bsel" aria-label="Source"><option value="">All sources</option></select>
+    <div class="foldall"><button class="btn" id="openall">Expand all</button><button class="btn" id="closeall">Collapse all</button></div>
     <button class="btn" id="copy">Copy as CSV</button>
     <span class="count" id="count"></span>
   </div>
@@ -174,6 +187,12 @@ function init(B){
   $('ctry').addEventListener('change',e=>{st.ctry=e.target.value;render()});
   $('bsel').addEventListener('change',e=>{st.bk=e.target.value;render()});
   $('copy').addEventListener('click',copyCSV);
+  $('openall').addEventListener('click',()=>foldAll(true));$('closeall').addEventListener('click',()=>foldAll(false));
+  $('list').addEventListener('toggle',e=>{const el=e.target;if(!el.matches||!el.matches('details.f'))return;const k=el.dataset.k;if(isOpen(k)!==el.open)setOpen(k,el.open);
+    const b=el.querySelector(':scope>.body');if(el.open&&!b.dataset.done){b.innerHTML=bodyFor(k);b.dataset.done='1'}measure();
+    if(!el.open){const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;   // closing a heading that was stuck: bring it back into place
+      const off=px('--ctl')+(el.classList.contains('dec')?0:px('--dh'))+(el.classList.contains('mo')?px('--yh'):0),t=el.getBoundingClientRect().top;
+      if(t<off)window.scrollBy(0,t-off)}},true);
   $('list').addEventListener('click',e=>{const b=e.target.closest('.who');if(b){st.person=+b.dataset.p;render();window.scrollTo({top:$('v-chron').offsetTop})}});
   $('active').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
     if(f==='person')st.person=null;if(f==='year')st.year=null;if(f==='ctry'){st.ctry='';$('ctry').value=''}if(f==='bk'){st.bk='';$('bsel').value=''}if(f==='q'){st.q='';$('q').value=''}render()});
@@ -217,10 +236,47 @@ function drawBars(){
        `<i class="e" style="height:${o.e/max*100}%"></i><i class="d" style="height:${o.d/max*100}%"></i></button>`}
   $('bars').innerHTML=h;$('bars').classList.toggle('dim',st.year!==null);
 }
-// Spacer between days: the label says how long nothing is recorded; the space grows with the gap (log scale, capped).
-function gapLabel(n){if(n<14)return `${n} days`;if(n<61)return `${Math.round(n/7)} weeks`;if(n<730){const m=Math.round(n/30.44);return m===1?'1 month':`${m} months`}const y=Math.round(n/365.25*2)/2;return `${y} years`}
-function gapHTML(n){const pad=Math.min(36,Math.round(2+Math.log2(n)*4));return `<div class="gap" style="padding-block:${pad}px" aria-label="${gapLabel(n)} with no entries">${gapLabel(n)}</div>`}
-function fmtDate(r){return r.d2&&r.d2>r.d?`${r.d}–${r.d2} ${MON[r.m-1]}`:`${r.d} ${MON[r.m-1]}`}
+// Folding register: decades > years > months > days. Months and years with nothing in them are shown as one
+// short "no entries" line (consecutive empty ones merged). Bodies are built only when opened.
+const MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const OPEN=new Set(),saveOpen=()=>{};   // starts collapsed on every visit
+const OV=new Map();let AUTO=false,TREE=null,CNT={};
+const isOpen=k=>OV.has(k)?OV.get(k):(AUTO||OPEN.has(k)||k[0]==='m');   // months open by default once their year is opened
+function setOpen(k,v){OV.set(k,v);if(!AUTO){v?OPEN.add(k):OPEN.delete(k);saveOpen()}}
+const filtered=()=>st.q||st.person!==null||st.ctry||st.bk!==''||st.year!==null;
+const plural=n=>`${n.toLocaleString()} ${n===1?'entry':'entries'}`;
+function buildTree(rows){
+  const t=new Map();CNT={};
+  for(const r of rows){const d=Math.floor(r.y/10)*10;
+    if(!t.has(d))t.set(d,new Map());const Y=t.get(d);if(!Y.has(r.y))Y.set(r.y,new Map());const M=Y.get(r.y);if(!M.has(r.m))M.set(r.m,[]);M.get(r.m).push(r);
+    for(const k of ['d'+d,'y'+r.y,'m'+r.y+'-'+r.m])CNT[k]=(CNT[k]||0)+1}
+  return t}
+function foldEl(cls,k,label,extra){const o=isOpen(k);
+  return `<details class="f ${cls}" data-k="${k}"${o?' open':''}><summary>${label}${extra||''}<small>${plural(CNT[k])}</small></summary><div class="body"${o?' data-done="1"':''}>${o?bodyFor(k):''}</div></details>`}
+function emptyRun(cls,a,b,fmt){return filtered()?'':`<div class="none ${cls}">${a===b?fmt(a):fmt(a)+' – '+fmt(b)} · no entries</div>`}
+function runs(from,to,has,item,empty){let h='',s=null;
+  for(let x=from;x<=to;x++){if(has(x)){if(s!==null){h+=empty(s,x-1);s=null}h+=item(x)}else if(s===null)s=x}
+  if(s!==null)h+=empty(s,to);return h}
+function bodyFor(k){
+  if(k[0]==='d'){const d=+k.slice(1),Y=TREE.get(d);
+    return runs(Math.max(d,Y0),Math.min(d+9,Y1),y=>Y.has(y),y=>foldEl('yr','y'+y,y),(a,b)=>emptyRun('yr-none',a,b,String))}
+  if(k[0]==='y'){const y=+k.slice(1),M=TREE.get(Math.floor(y/10)*10).get(y);
+    return runs(1,12,m=>M.has(m),m=>foldEl('mo','m'+y+'-'+m,MONF[m-1]),(a,b)=>emptyRun('mo-none',a,b,m=>MONF[m-1]))}
+  const [y,m]=k.slice(1).split('-').map(Number);return daysHTML(TREE.get(Math.floor(y/10)*10).get(y).get(m))}
+function daysHTML(rows){let h='',cd=null;
+  for(const r of rows){
+    if(r.d!==cd){if(cd!==null)h+='</div></div>';cd=r.d;
+      h+=`<div class="day"><div class="dt">${r.d2&&r.d2>r.d?r.d+'–'+r.d2:r.d}<small>${WD[new Date(Date.UTC(r.y,r.m-1,r.d)).getUTCDay()]}</small></div><div>`}
+    const ppl=r.pp.map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
+    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${esc(r.s)}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
+  return cd===null?'':h+'</div></div>'}
+function renderList(){
+  const ds=[...TREE.keys()].sort((a,b)=>a-b);
+  if(!ds.length){$('list').innerHTML='<p class="empty">Nothing matches these filters. Remove one above, or switch on Documents.</p>';return}
+  let h='';for(let d=ds[0];d<=ds[ds.length-1];d+=10)
+    h+=TREE.has(d)?foldEl('dec','d'+d,`${d}s`,` <span class="yrs">${Math.max(d,Y0)===Math.min(d+9,Y1)?Math.max(d,Y0):Math.max(d,Y0)+'–'+Math.min(d+9,Y1)}</span>`):emptyRun('dec-none',d,d,x=>`${x}s`);
+  $('list').innerHTML=h;measure()}
 function render(){
   drawBars();
   const rows=R.filter(r=>match(r));
@@ -229,25 +285,19 @@ function render(){
   if(st.year!==null)chips.push(['year',st.year]);
   if(st.ctry)chips.push(['ctry',st.ctry]);
   if(st.bk!=='')chips.push(['bk',BK[+st.bk].short]);
-  if(st.q)chips.push(['q','“'+st.q+'”']);
+  if(st.q)chips.push(['q','“'+st.qraw+'”']);
   $('active').innerHTML=chips.length?'Showing only: '+chips.map(([f,l])=>`<button data-f="${f}" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join(''):'';
   $('count').textContent=`${rows.length.toLocaleString()} entries`;
-  if(!rows.length){$('list').innerHTML='<p class="empty">Nothing matches these filters. Remove one above, or switch on Documents.</p>';return}
-  let h='',cy=null,cd=null,open=false,prev=null;
-  const ycount={};rows.forEach(r=>ycount[r.y]=(ycount[r.y]||0)+1);
-  for(const r of rows){
-    const t=Date.UTC(r.y,r.m-1,r.d),gd=prev===null?0:Math.round((t-prev)/864e5);
-    if(gd>1){if(open)h+='</div></div>';open=false;cd=null;h+=gapHTML(gd)}
-    prev=t;
-    if(r.y!==cy){if(open)h+='</div></div>';open=false;cy=r.y;cd=null;h+=`<h2 class="yr" id="y${r.y}">${r.y}<small>${ycount[r.y]} ${ycount[r.y]===1?'entry':'entries'}</small></h2>`}
-    const dk=r.m*100+r.d;
-    if(dk!==cd){if(open)h+='</div></div>';cd=dk;open=true;h+=`<div class="day"><div class="dt">${fmtDate(r)}<small>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.UTC(r.y,r.m-1,r.d)).getUTCDay()]}</small></div><div>`}
-    const ppl=r.pp.map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
-    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${esc(r.s)}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`;
-  }
-  if(open)h+='</div></div>';
-  $('list').innerHTML=h;
+  OV.clear();AUTO=filtered()&&rows.length<=400;   // a narrow filter opens everything that matches
+  TREE=buildTree(rows);renderList();
 }
+// Sticky headings stack under the filter bar: measure the bar and the decade/year heading heights.
+function measure(){const ctl=document.querySelector('#v-chron .controls'),r=document.documentElement.style;
+  r.setProperty('--ctl',(getComputedStyle(ctl).position==='sticky'?ctl.offsetHeight:0)+'px');
+  const d=document.querySelector('details.dec>summary'),y=document.querySelector('details.yr>summary');
+  if(d)r.setProperty('--dh',d.offsetHeight+'px');if(y)r.setProperty('--yh',y.offsetHeight+'px')}
+addEventListener('resize',measure);
+function foldAll(v){Object.keys(CNT).forEach(k=>OV.set(k,v));if(!AUTO){Object.keys(CNT).forEach(k=>v?OPEN.add(k):OPEN.delete(k));saveOpen()}renderList()}
 function copyCSV(){
   const rows=R.filter(r=>match(r));
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
