@@ -86,6 +86,9 @@ details.mo>.body{padding-left:0;margin-left:clamp(10px,2.2vw,26px);border-left:2
 .pg{white-space:nowrap}
 .who{font:14px "Source Sans 3";background:var(--chip);color:var(--ink);border:0;border-radius:4px;padding:2px 7px;cursor:pointer}
 .who:hover{background:var(--red);color:#fff}
+.who-in{font:inherit;color:var(--red);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:none;text-align:inherit}
+.who-in:hover{text-decoration:underline;text-underline-offset:3px}
+.ent.doc .who-in{color:var(--red)}
 .empty{padding:40px 0;color:var(--mute)}
 .src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .src b{font:600 20px "EB Garamond",serif}.src .st{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}.src .st.done{color:var(--red);font-weight:600}
@@ -103,6 +106,7 @@ td .link{font:600 14px "Source Sans 3";color:var(--red);background:none;border:0
 td .ref{font-size:13px;color:var(--mute);white-space:nowrap}
 td .pages{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 footer{color:var(--mute);font-size:14px;padding-block:40px}
+footer a{color:inherit;text-decoration-color:var(--rule)}footer a:hover{color:var(--red)}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast,details.f>summary::before{transition:none}}
@@ -152,7 +156,7 @@ footer{color:var(--mute);font-size:14px;padding-block:40px}
   <div id="castlist"></div>
 </section>
 </main>
-<footer class="band">Built from OCR readings of scanned books: dates come from each book's text and footnotes, years from the text or the page's running head, people from the books' indexes. Positions give the index's description with dates of office added where known. Check a page against the book before quoting it.</footer>
+<footer class="band">Built from OCR readings of scanned books: dates come from each book's text and footnotes, years from the text or the page's running head, people from the books' indexes. Positions give the index's description with dates of office added where known. Check a page against the book before quoting it.<br>Many dates of office and lifespans come from <i>Encyclopædia Britannica</i>, 11th edition (1910–11), read in the text of the <a href="https://britannica11.org" target="_blank" rel="noopener">Encyclopædia Britannica, 11th Edition corpus — britannica11.org — CC-BY-SA 4.0</a>, with thanks to the project and to the Wikisource transcribers.</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -182,7 +186,7 @@ function init(B){
   $('srclist').innerHTML='<p class="sub">Books are read in this order, one each night (long books take several). Citations follow Chicago style.</p>'+
     BK.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">${b.status==='done'?'In the register':'Partly read'}<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>r.src.some(([x])=>BK[x]===b)).length.toLocaleString()} entries</span></div></div>`).join('')+
     B.pending.filter(p=>p.status==='pending').map(p=>`<div class="src"><div><b>${esc(p.short)}</b><p>${esc(p.cite)}</p></div><div class="st">Queued</div></div>`).join('');
-  $('q').addEventListener('input',e=>{st.q=e.target.value.trim().toLowerCase();render()});
+  $('q').addEventListener('input',e=>{st.qraw=e.target.value.trim();st.q=st.qraw.toLowerCase();render()});
   ['event','document'].forEach(k=>$('k-'+k).addEventListener('click',e=>{st.kinds.has(k)?st.kinds.delete(k):st.kinds.add(k);if(!st.kinds.size)st.kinds.add(k);syncTog();render()}));
   $('ctry').addEventListener('change',e=>{st.ctry=e.target.value;render()});
   $('bsel').addEventListener('change',e=>{st.bk=e.target.value;render()});
@@ -193,9 +197,9 @@ function init(B){
     if(!el.open){const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;   // closing a heading that was stuck: bring it back into place
       const off=px('--ctl')+(el.classList.contains('dec')?0:px('--dh'))+(el.classList.contains('mo')?px('--yh'):0),t=el.getBoundingClientRect().top;
       if(t<off)window.scrollBy(0,t-off)}},true);
-  $('list').addEventListener('click',e=>{const b=e.target.closest('.who');if(b){st.person=+b.dataset.p;render();window.scrollTo({top:$('v-chron').offsetTop})}});
+  $('list').addEventListener('click',e=>{const b=e.target.closest('.who,.who-in');if(b){st.person=+b.dataset.p;render();window.scrollTo({top:$('v-chron').offsetTop})}});
   $('active').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
-    if(f==='person')st.person=null;if(f==='year')st.year=null;if(f==='ctry'){st.ctry='';$('ctry').value=''}if(f==='bk'){st.bk='';$('bsel').value=''}if(f==='q'){st.q='';$('q').value=''}render()});
+    if(f==='person')st.person=null;if(f==='year')st.year=null;if(f==='ctry'){st.ctry='';$('ctry').value=''}if(f==='bk'){st.bk='';$('bsel').value=''}if(f==='q'){st.q='';st.qraw='';$('q').value=''}render()});
   $('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;const y=+b.dataset.y;st.year=st.year===y?null:y;render()});
   $('cq').addEventListener('input',renderCast);$('csort').addEventListener('change',renderCast);
   $('castlist').addEventListener('click',e=>{const b=e.target.closest('.link');if(!b)return;st.person=+b.dataset.p;st.year=null;st.kinds=new Set(['event','document']);syncTog();location.hash='chronology'});
@@ -264,12 +268,17 @@ function bodyFor(k){
   if(k[0]==='y'){const y=+k.slice(1),M=TREE.get(Math.floor(y/10)*10).get(y);
     return runs(1,12,m=>M.has(m),m=>foldEl('mo','m'+y+'-'+m,MONF[m-1]),(a,b)=>emptyRun('mo-none',a,b,m=>MONF[m-1]))}
   const [y,m]=k.slice(1).split('-').map(Number);return daysHTML(TREE.get(Math.floor(y/10)*10).get(y).get(m))}
+const tip=i=>{const c=P[i];return c.name+' — '+(c.sub?c.sub+': ':'')+c.position};
 function daysHTML(rows){let h='',cd=null;
   for(const r of rows){
     if(r.d!==cd){if(cd!==null)h+='</div></div>';cd=r.d;
       h+=`<div class="day"><div class="dt">${r.d2&&r.d2>r.d?r.d+'–'+r.d2:r.d}<small>${WD[new Date(Date.UTC(r.y,r.m-1,r.d)).getUTCDay()]}</small></div><div>`}
-    const ppl=r.pp.map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
-    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${esc(r.s)}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
+    // people named in the summary are highlighted where they appear (r.hl spans from build.py); the rest keep a chip
+    const hl=r.hl||[],named=new Set(hl.map(x=>x[2]));let txt='',at=0;
+    for(const [a,b,i] of hl){txt+=esc(r.s.slice(at,a))+`<button class="who-in" data-p="${i}" title="${esc(tip(i))}">${esc(r.s.slice(a,b))}</button>`;at=b}
+    txt+=esc(r.s.slice(at));
+    const ppl=r.pp.filter(i=>!named.has(i)).map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
+    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${txt}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
   return cd===null?'':h+'</div></div>'}
 function renderList(){
   const ds=[...TREE.keys()].sort((a,b)=>a-b);
@@ -313,7 +322,7 @@ function renderCast(){
   $('castlist').innerHTML=groups.map(([g,l])=>{
     l.sort(sort==='a'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>rank(b)-rank(a));
     return `<section class="cast-c"><h2>${esc(g)}<small>${l.length}</small></h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th style="text-align:right">Books</th><th style="text-align:right">Dated entries</th></tr></thead><tbody>`+
-    l.map(c=>`<tr><td class="nm">${esc(c.name)}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}${c.possrc?(/^https?:/.test(c.possrc)?` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Dates of office checked against this page">dates: ${esc(new URL(c.possrc).hostname.replace(/^www\./,''))}</a>`:` <span class="ref" title="Encyclopaedia Britannica, 11th ed. (1910–11), volume:page">dates: ${esc(c.possrc.replace(/^EB1([12]) (\d+):(\d+).*/,(m,e,v,pg)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}, p. ${pg}`).replace(/^EB1([12]) (\d+).*/,(m,e,v)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}`))}</span>`):''}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
+    l.map(c=>`<tr><td class="nm">${esc(c.name)}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}${c.possrc?(/^https?:/.test(c.possrc)?(/britannica11\.org/.test(c.possrc)?` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Encyclopædia Britannica, 11th ed. (1910–11), article text at britannica11.org">dates: Britannica 1911`:` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Dates of office checked against this page">dates: ${esc(new URL(c.possrc).hostname.replace(/^www\./,''))}`)+`</a>`:` <span class="ref" title="Encyclopaedia Britannica, 11th ed. (1910–11), volume:page">dates: ${esc(c.possrc.replace(/^EB1([12]) (\d+):(\d+).*/,(m,e,v,pg)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}, p. ${pg}`).replace(/^EB1([12]) (\d+).*/,(m,e,v)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}`))}</span>`):''}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
     `</tbody></table></div></section>`}).join('')||'<p class="empty">No one matches that search.</p>';
 }
 function compress(p){const o=[];for(let i=0;i<p.length;i++){let j=i;while(j+1<p.length&&p[j+1]===p[j]+1)j++;o.push(j>i?`${p[i]}–${p[j]}`:`${p[i]}`);i=j}return o.join(', ')||'n/a'}
