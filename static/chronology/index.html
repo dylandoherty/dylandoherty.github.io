@@ -93,6 +93,7 @@ details.mo>.body{padding-left:0;margin-left:clamp(10px,2.2vw,26px);border-left:2
 .src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .src b{font:600 20px "EB Garamond",serif}.src .st{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}.src .st.done{color:var(--red);font-weight:600}
 .src p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.srch{font:600 30px/1.1 "EB Garamond",Georgia,serif;margin:40px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .bk{font-weight:600;color:var(--ink)}
 .cast-c{margin-top:30px}
 .cast-c h2{font:600 30px/1.1 "EB Garamond",serif;margin:0 0 4px;border-bottom:2px solid var(--ink);padding-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -156,7 +157,7 @@ footer a{color:inherit;text-decoration-color:var(--rule)}footer a:hover{color:va
   <div id="castlist"></div>
 </section>
 </main>
-<footer class="band">Built from OCR readings of scanned books: dates come from each book's text and footnotes, years from the text or the page's running head, people from the books' indexes. Positions give the index's description with dates of office added where known. Check a page against the book before quoting it.<br>Many dates of office and lifespans come from <i>Encyclopædia Britannica</i>, 11th edition (1910–11), read in the text of the <a href="https://britannica11.org" target="_blank" rel="noopener">Encyclopædia Britannica, 11th Edition corpus — britannica11.org — CC-BY-SA 4.0</a>, with thanks to the project and to the Wikisource transcribers.</footer>
+<footer class="band">Built from OCR readings of scanned books: dates come from each book's text and footnotes, years from the text or the page's running head, people from the books' indexes. Positions give the index's description with dates of office added where known. Check a page against the book before quoting it.<br>Many dates of office and lifespans come from <i>Encyclopædia Britannica</i>, 11th edition (1910–11), read in the text of the <a href="https://britannica11.org" target="_blank" rel="noopener">Encyclopædia Britannica, 11th Edition corpus — britannica11.org — CC-BY-SA 4.0</a>, with thanks to the project and to the Wikisource transcribers.<br>Wars and alliances marked “COW” come from the <a href="https://correlatesofwar.org" target="_blank" rel="noopener">Correlates of War Project</a>: Inter-State, Extra-State and Intra-State War Data and Formal Alliances (v4.1), cited on the Sources tab.</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -165,6 +166,9 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const ORDER=['Great Britain','France','Russia','Austria / Austria-Hungary','Prussia / Germany','Italy / Sardinia','Ottoman Empire','Balkan states','Other'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
+// Search ignores accents and case: "kalnoky" finds Kálnoky, "lodz" finds Łódź.
+const SPEC={'ł':'l','ø':'o','æ':'ae','œ':'oe','ß':'ss','đ':'d','ı':'i','ð':'d','þ':'th'};
+const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[łøæœßđıðþ]/g,c=>SPEC[c]);
 const st={q:'',kinds:new Set(['event']),ctry:'',bk:'',year:null,person:null};
 const Y0=1789,Y1=1918,NY=Y1-Y0+1;
 let R=[],C=[],BK=[],P={};
@@ -173,10 +177,11 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTi
 
 function init(B){
   R=B.rows;C=B.cast;BK=B.books;C.forEach((c,i)=>{c.idx=i;P[i]=c;c.pages=Object.values(c.refs).reduce((a,b)=>a+b.length,0)});
-  R.forEach(r=>{if(!r.src)r.src=[[r.b,r.p]];r.t=(r.s+' '+r.pp.map(i=>P[i].name).join(' ')+' '+r.ct.join(' ')+' '+r.src.map(([b])=>BK[b].short).join(' ')).toLowerCase()});
+  R.forEach(r=>{if(!r.src)r.src=[[r.b,r.p]];r.t=fold(r.s+' '+r.pp.map(i=>P[i].name).join(' ')+' '+r.ct.join(' ')+' '+r.src.map(([b])=>BK[b].short).join(' '))});
+  const BOOKS=BK.filter(b=>!b.dataset),SETS=BK.filter(b=>b.dataset);
   const ev=R.filter(r=>r.k==='event').length,docs=R.filter(r=>r.k==='document').length;
   const days=new Set(R.map(r=>r.y*1e4+r.m*100+r.d)).size;
-  $('stats').innerHTML=[[ev.toLocaleString(),'events dated'],[docs.toLocaleString(),'dispatches and documents cited'],[days.toLocaleString(),'distinct days'],[C.length,'people in the cast'],[BK.length+' of '+(BK.length+B.pending.length),'books read so far']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('stats').innerHTML=[[ev.toLocaleString(),'events dated'],[docs.toLocaleString(),'dispatches and documents cited'],[days.toLocaleString(),'distinct days'],[C.length,'people in the cast'],[BOOKS.length+' of '+(BOOKS.length+B.pending.length),'books read so far']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
   {const cur=B.pending.filter(p=>p.status==='partial'),nxt=B.pending.filter(p=>p.status==='pending');
    $('queue').textContent=(cur.length?`Now being read: ${cur.map(p=>p.short).join(', ')} (partly entered). `:'')+(nxt.length?`Next up: ${nxt[0].short}.`:cur.length?'':'All queued books are in.');}
   startClock(B.updated);
@@ -184,9 +189,10 @@ function init(B){
   BK.forEach((b,i)=>$('bsel').insertAdjacentHTML('beforeend',`<option value="${i}">${esc(b.short)}</option>`));
   $('axis').innerHTML=Array.from({length:NY},(_,i)=>`<span>${(Y0+i)%20===0?Y0+i:''}</span>`).join('');
   $('srclist').innerHTML='<p class="sub">Books are read in this order, one each night (long books take several). Citations follow Chicago style.</p>'+
-    BK.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">${b.status==='done'?'In the register':'Partly read'}<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>r.src.some(([x])=>BK[x]===b)).length.toLocaleString()} entries</span></div></div>`).join('')+
-    B.pending.filter(p=>p.status==='pending').map(p=>`<div class="src"><div><b>${esc(p.short)}</b><p>${esc(p.cite)}</p></div><div class="st">Queued</div></div>`).join('');
-  $('q').addEventListener('input',e=>{st.qraw=e.target.value.trim();st.q=st.qraw.toLowerCase();render()});
+    BOOKS.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">${b.status==='done'?'In the register':'Partly read'}<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>r.src.some(([x])=>BK[x]===b)).length.toLocaleString()} entries</span></div></div>`).join('')+
+    B.pending.filter(p=>p.status==='pending').map(p=>`<div class="src"><div><b>${esc(p.short)}</b><p>${esc(p.cite)}</p></div><div class="st">Queued</div></div>`).join('')+
+    (SETS.length?'<h2 class="srch">Datasets</h2><p class="sub">Dated wars and alliances from the Correlates of War project, entered from the data itself. Where a book already records the same event, the dataset is listed as a second source; entries cite the war or alliance number.</p>'+SETS.map(b=>`<div class="src"><div><b>${esc(b.short)}</b><p>${esc(b.cite)}</p></div><div class="st done">In the register<br><span style="font-weight:400;color:var(--mute)">${R.filter(r=>r.src.some(([x])=>BK[x]===b)).length.toLocaleString()} entries</span></div></div>`).join(''):'');
+  $('q').addEventListener('input',e=>{st.qraw=e.target.value.trim();st.q=fold(st.qraw);render()});
   ['event','document'].forEach(k=>$('k-'+k).addEventListener('click',e=>{st.kinds.has(k)?st.kinds.delete(k):st.kinds.add(k);if(!st.kinds.size)st.kinds.add(k);syncTog();render()}));
   $('ctry').addEventListener('change',e=>{st.ctry=e.target.value;render()});
   $('bsel').addEventListener('change',e=>{st.bk=e.target.value;render()});
@@ -278,7 +284,7 @@ function daysHTML(rows){let h='',cd=null;
     for(const [a,b,i] of hl){txt+=esc(r.s.slice(at,a))+`<button class="who-in" data-p="${i}" title="${esc(tip(i))}">${esc(r.s.slice(a,b))}</button>`;at=b}
     txt+=esc(r.s.slice(at));
     const ppl=r.pp.filter(i=>!named.has(i)).map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
-    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${txt}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, p. ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
+    h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${txt}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, ${BK[b].unit||'p.'} ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
   return cd===null?'':h+'</div></div>'}
 function renderList(){
   const ds=[...TREE.keys()].sort((a,b)=>a-b);
@@ -314,8 +320,8 @@ function copyCSV(){
   navigator.clipboard.writeText(out).then(()=>toast(`Copied ${rows.length} rows`),()=>toast('Copy was blocked by the browser'));
 }
 function renderCast(){
-  const q=$('cq').value.trim().toLowerCase(),sort=$('csort').value;
-  const list=C.filter(c=>!q||(c.name+' '+c.position+' '+c.sub+' '+c.country).toLowerCase().includes(q));
+  const q=fold($('cq').value.trim()),sort=$('csort').value;
+  const list=C.filter(c=>!q||fold(c.name+' '+c.position+' '+c.sub+' '+c.country).includes(q));
   $('ccount').textContent=`${list.length} people`;
   const groups=ORDER.map(g=>[g,list.filter(c=>c.country===g)]).filter(([,l])=>l.length);
   const rank=c=>c.pages*2+c.n+Object.keys(c.refs).length*15;
