@@ -96,6 +96,10 @@ details.mo>.body{padding-left:0;margin-left:clamp(10px,2.2vw,26px);border-left:2
 .srch{font:600 30px/1.1 "EB Garamond",Georgia,serif;margin:40px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .bk{font-weight:600;color:var(--ink)}
 .cast-c{margin-top:30px}
+details.cg>summary{font-size:clamp(26px,3vw,30px);line-height:1.1;padding:16px 0 8px;border-bottom:2px solid var(--ink)}
+details.cg{margin-top:8px}
+#cyear{flex:0 1 150px;width:150px}
+td .act{display:block;font-size:13px;color:var(--red);margin-top:2px;font-variant-numeric:tabular-nums}
 .cast-c h2{font:600 30px/1.1 "EB Garamond",serif;margin:0 0 4px;border-bottom:2px solid var(--ink);padding-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .cast-c h2 small{font:400 14px "Source Sans 3";color:var(--mute)}
 table{width:100%;border-collapse:collapse}
@@ -108,6 +112,13 @@ td .ref{font-size:13px;color:var(--mute);white-space:nowrap}
 td .pages{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 footer{color:var(--mute);font-size:14px;padding-block:40px}
 footer a{color:inherit;text-decoration-color:var(--rule)}footer a:hover{color:var(--red)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);color:var(--ink);border-top:2px solid var(--ink);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));display:none}
+.sheet.on{display:block}
+.sheet h3{font:600 22px/1.2 "EB Garamond",Georgia,serif;margin:0 36px 4px 0}
+.sheet p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.sheet .go{font:600 15px "Source Sans 3",sans-serif;height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--red);color:#fff;cursor:pointer}
+.sheet .x{position:absolute;top:8px;right:max(4vw,16px);width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:24px;cursor:pointer}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast,details.f>summary::before{transition:none}}
@@ -151,14 +162,18 @@ footer a{color:inherit;text-decoration-color:var(--rule)}footer a:hover{color:va
 <section id="v-cast" class="band" hidden>
   <div class="controls">
     <input type="search" id="cq" placeholder="Search names or positions" aria-label="Search the cast">
+    <input type="number" id="cyear" min="1789" max="1918" step="1" placeholder="Any year" aria-label="Active in year (1789–1918)" inputmode="numeric">
     <select id="csort" aria-label="Sort"><option value="n">Most prominent first</option><option value="a">Alphabetical</option></select>
+    <div class="foldall"><button class="btn" id="copenall">Expand all</button><button class="btn" id="ccloseall">Collapse all</button></div>
     <span class="count" id="ccount"></span>
   </div>
+  <p class="sub" id="cnote" hidden></p>
   <div id="castlist"></div>
 </section>
 </main>
 <footer class="band">Built from OCR readings of scanned books: dates come from each book's text and footnotes, years from the text or the page's running head, people from the books' indexes. Positions give the index's description with dates of office added where known. Check a page against the book before quoting it.<br>Many dates of office and lifespans come from <i>Encyclopædia Britannica</i>, 11th edition (1910–11), read in the text of the <a href="https://britannica11.org" target="_blank" rel="noopener">Encyclopædia Britannica, 11th Edition corpus — britannica11.org — CC-BY-SA 4.0</a>, with thanks to the project and to the Wikisource transcribers.<br>Wars and alliances marked “COW” come from the <a href="https://correlatesofwar.org" target="_blank" rel="noopener">Correlates of War Project</a>: Inter-State, Extra-State and Intra-State War Data and Formal Alliances (v4.1), cited on the Sources tab.</footer>
 <div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sh-name"><button class="x" id="sh-x" aria-label="Close">✕</button><h3 id="sh-name"></h3><p id="sh-pos"></p><div class="row"><button class="go" id="sh-go"></button></div></div>
 
 <script>
 {
@@ -203,11 +218,30 @@ function init(B){
     if(!el.open){const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;   // closing a heading that was stuck: bring it back into place
       const off=px('--ctl')+(el.classList.contains('dec')?0:px('--dh'))+(el.classList.contains('mo')?px('--yh'):0),t=el.getBoundingClientRect().top;
       if(t<off)window.scrollBy(0,t-off)}},true);
-  $('list').addEventListener('click',e=>{const b=e.target.closest('.who,.who-in');if(b){st.person=+b.dataset.p;render();window.scrollTo({top:$('v-chron').offsetTop})}});
+  $('list').addEventListener('click',e=>{const b=e.target.closest('.who,.who-in');if(!b)return;if(NOHOVER.matches)openSheet(+b.dataset.p);else pickPerson(+b.dataset.p)});
+  $('sh-go').addEventListener('click',e=>pickPerson(+e.currentTarget.dataset.p));
+  $('sh-x').addEventListener('click',closeSheet);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+  document.addEventListener('click',e=>{if($('sheet').classList.contains('on')&&!e.target.closest('#sheet,.who,.who-in'))closeSheet()});
   $('active').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
     if(f==='person')st.person=null;if(f==='year')st.year=null;if(f==='ctry'){st.ctry='';$('ctry').value=''}if(f==='bk'){st.bk='';$('bsel').value=''}if(f==='q'){st.q='';st.qraw='';$('q').value=''}render()});
   $('bars').addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;const y=+b.dataset.y;st.year=st.year===y?null:y;render()});
-  $('cq').addEventListener('input',renderCast);$('csort').addEventListener('change',renderCast);
+  $('cq').addEventListener('input',renderCast);$('csort').addEventListener('change',renderCast);$('cyear').addEventListener('input',renderCast);
+  $('copenall').addEventListener('click',()=>{ORDER.forEach(g=>CG.set(g,true));renderCast()});$('ccloseall').addEventListener('click',()=>{ORDER.forEach(g=>CG.set(g,false));renderCast()});
+  $('castlist').addEventListener('toggle',e=>{const el=e.target;if(el.matches&&el.matches('details.cg'))CG.set(el.dataset.g,el.open)},true);
+  // each person's span of dated entries in the register, for the "active in year" filter
+  // A few people carry stray tags (a name shared with a place or a namesake), so the span ignores entries outside a
+  // known lifespan and keeps the largest run of entries with no gap over 15 years.
+  R.forEach(r=>r.pp.forEach(i=>{const c=P[i];if(c.years&&(r.y<c.years[0]||r.y>c.years[1]))return;(c.ys||(c.ys=[])).push(r.y)}));
+  C.forEach(c=>{if(!c.ys)return;const y=c.ys.sort((a,b)=>a-b);let best=[0,0],s=0;
+    for(let k=1;k<=y.length;k++)if(k===y.length||y[k]-y[k-1]>15){if(k-s>best[1]-best[0]||(k-s===best[1]-best[0]&&y[k-1]>y[best[1]-1]))best=[s,k];s=k}
+    c.y0=y[best[0]];c.y1=y[best[1]-1];c.by={};y.slice(best[0],best[1]).forEach(v=>c.by[v]=(c.by[v]||0)+1);
+    // Dates of office in the position text ("Queen (1837–1901)", "Prime minister (1846–52, 1865–66)") also count.
+    // A range starting 20+ years before the person's first entry is taken to be a lifespan and skipped, as are "lived …".
+    c.off=[];for(const m of c.position.matchAll(/(?<!\d)(1[6-9]\d\d)(?:\s*[–-]\s*(\d{2,4}))?(?!\d)/g)){
+      if(/(lived|born|b\.|d\.)\s*$/.test(c.position.slice(Math.max(0,m.index-8),m.index)))continue;
+      const a=+m[1];let e=m[2]?+(m[2].length===4?m[2]:m[1].slice(0,4-m[2].length)+m[2]):a;
+      if(a<c.y0-20||e<a)continue;c.off.push([a,e])}});
   $('castlist').addEventListener('click',e=>{const b=e.target.closest('.link');if(!b)return;st.person=+b.dataset.p;st.year=null;st.kinds=new Set(['event','document']);syncTog();location.hash='chronology'});
   window.addEventListener('hashchange',route);
   route();renderCast();
@@ -274,7 +308,18 @@ function bodyFor(k){
   if(k[0]==='y'){const y=+k.slice(1),M=TREE.get(Math.floor(y/10)*10).get(y);
     return runs(1,12,m=>M.has(m),m=>foldEl('mo','m'+y+'-'+m,MONF[m-1]),(a,b)=>emptyRun('mo-none',a,b,m=>MONF[m-1]))}
   const [y,m]=k.slice(1).split('-').map(Number);return daysHTML(TREE.get(Math.floor(y/10)*10).get(y).get(m))}
-const tip=i=>{const c=P[i];return c.name+' — '+(c.sub?c.sub+': ':'')+c.position};
+// Country after the name in tooltips: "Napoleon I (Fr.) — Emperor of the French (1804–15)".
+const CAB={'Great Britain':'Br.','France':'Fr.','Russia':'Rus.','Austria / Austria-Hungary':'Aus.','Prussia / Germany':'Ger.','Italy / Sardinia':'It.','Ottoman Empire':'Ott.'};
+const SAB={'Spain':'Sp.','Papacy':'Papal','Greece':'Gr.','Poland':'Pol.','Portugal':'Port.','United States':'U.S.','Netherlands':'Neth.','Switzerland':'Swiss','Serbia':'Serb.','Denmark':'Dan.','Belgium':'Belg.','Bulgaria':'Bulg.','India':'Ind.','Rumania':'Rom.','Morocco':'Mor.','Egypt':'Egypt.','Sweden':'Swed.','Japan':'Jap.','Spanish America':'Sp. Am.','Czechoslovakia':'Czech.','Paraguay':'Parag.','South African Republic':'S. Afr.','Brazil':'Braz.','China':'Chin.','Montenegro':'Mont.','Norway':'Nor.'};
+const cab=c=>c.sub?(SAB[c.sub]||c.sub):(CAB[c.country]||'');
+const nameC=c=>{const a=cab(c);return c.name+(a?` (${a})`:'')};
+const tip=i=>{const c=P[i];return nameC(c)+' — '+c.position};
+// Phones and tablets have no hover: a tap on a name opens a small sheet with the same text and a button to filter.
+const NOHOVER=matchMedia('(hover: none)');
+function openSheet(i){const c=P[i];$('sh-name').textContent=nameC(c);$('sh-pos').textContent=c.position||'';
+  $('sh-go').textContent=`Show all entries with ${c.name}`;$('sh-go').dataset.p=i;$('sheet').classList.add('on');$('sh-go').focus({preventScroll:true})}
+function closeSheet(){$('sheet').classList.remove('on')}
+function pickPerson(i){closeSheet();st.person=i;render();window.scrollTo({top:$('v-chron').offsetTop})}
 function daysHTML(rows){let h='',cd=null;
   for(const r of rows){
     if(r.d!==cd){if(cd!==null)h+='</div></div>';cd=r.d;
@@ -283,7 +328,7 @@ function daysHTML(rows){let h='',cd=null;
     const hl=r.hl||[],named=new Set(hl.map(x=>x[2]));let txt='',at=0;
     for(const [a,b,i] of hl){txt+=esc(r.s.slice(at,a))+`<button class="who-in" data-p="${i}" title="${esc(tip(i))}">${esc(r.s.slice(a,b))}</button>`;at=b}
     txt+=esc(r.s.slice(at));
-    const ppl=r.pp.filter(i=>!named.has(i)).map(i=>`<button class="who" data-p="${i}" title="${esc(P[i].position)}">${esc(P[i].name)}</button>`).join('');
+    const ppl=r.pp.filter(i=>!named.has(i)).map(i=>`<button class="who" data-p="${i}" title="${esc(tip(i))}">${esc(P[i].name)}</button>`).join('');
     h+=`<div class="ent ${r.k==='document'?'doc':''}"><div class="s">${txt}</div><div class="meta">${r.src.map(([b,p])=>`<span class="pg"><span class="bk" title="${esc(BK[b].cite)}">${esc(BK[b].short)}</span>, ${BK[b].unit||'p.'} ${p}</span>`).join('<span aria-hidden="true">·</span>')}${ppl}</div></div>`}
   return cd===null?'':h+'</div></div>'}
 function renderList(){
@@ -319,17 +364,24 @@ function copyCSV(){
   const out=['date,type,summary,people,powers,source,page'].concat(rows.map(r=>[`${r.y}-${String(r.m).padStart(2,'0')}-${String(r.d).padStart(2,'0')}`,r.k,r.s,r.pp.map(i=>P[i].name).join('; '),r.ct.join('; '),r.src.map(([b])=>BK[b].short).join('; '),r.src.map(([,p])=>p).join('; ')].map(q).join(','))).join('\n');
   navigator.clipboard.writeText(out).then(()=>toast(`Copied ${rows.length} rows`),()=>toast('Copy was blocked by the browser'));
 }
+// Cast groups fold like the chronology: closed to start, opened by a search or a year; Expand/Collapse all.
+const CG=new Map();
+const offIn=(c,Y)=>(c.off||[]).find(([a,e])=>a<=Y&&Y<=e);
 function renderCast(){
-  const q=fold($('cq').value.trim()),sort=$('csort').value;
-  const list=C.filter(c=>!q||fold(c.name+' '+c.position+' '+c.sub+' '+c.country).includes(q));
+  const q=fold($('cq').value.trim()),sort=$('csort').value,yv=+$('cyear').value,Y=yv>=1789&&yv<=1918?yv:0;
+  // "Active in a year": the year falls within the person's first and last dated entry in the register.
+  const list=C.filter(c=>(!q||fold(c.name+' '+c.position+' '+c.sub+' '+c.country).includes(q))&&(!Y||(c.y0&&c.y0<=Y&&Y<=c.y1)||offIn(c,Y)));
   $('ccount').textContent=`${list.length} people`;
+  $('cnote').hidden=!Y;$('cnote').textContent=Y?`People whose dated entries span ${Y}: their first entry is in ${Y} or earlier and their last in ${Y} or later, or the dates given in their position include ${Y}. The red line under each name says which. People with no dated entries are not shown.`:'';
   const groups=ORDER.map(g=>[g,list.filter(c=>c.country===g)]).filter(([,l])=>l.length);
   const rank=c=>c.pages*2+c.n+Object.keys(c.refs).length*15;
+  const auto=!!(q||Y);
   $('castlist').innerHTML=groups.map(([g,l])=>{
-    l.sort(sort==='a'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>rank(b)-rank(a));
-    return `<section class="cast-c"><h2>${esc(g)}<small>${l.length}</small></h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th style="text-align:right">Books</th><th style="text-align:right">Dated entries</th></tr></thead><tbody>`+
-    l.map(c=>`<tr><td class="nm">${esc(c.name)}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}${c.possrc?(/^https?:/.test(c.possrc)?(/britannica11\.org/.test(c.possrc)?` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Encyclopædia Britannica, 11th ed. (1910–11), article text at britannica11.org">dates: Britannica 1911`:` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Dates of office checked against this page">dates: ${esc(new URL(c.possrc).hostname.replace(/^www\./,''))}`)+`</a>`:` <span class="ref" title="Encyclopaedia Britannica, 11th ed. (1910–11), volume:page">dates: ${esc(c.possrc.replace(/^EB1([12]) (\d+):(\d+).*/,(m,e,v,pg)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}, p. ${pg}`).replace(/^EB1([12]) (\d+).*/,(m,e,v)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}`))}</span>`):''}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
-    `</tbody></table></div></section>`}).join('')||'<p class="empty">No one matches that search.</p>';
+    l.sort(sort==='a'?(a,b)=>a.name.localeCompare(b.name):Y?(a,b)=>((b.by&&b.by[Y])||0)-((a.by&&a.by[Y])||0)||rank(b)-rank(a):(a,b)=>rank(b)-rank(a));
+    const open=CG.has(g)&&!auto?CG.get(g):auto||CG.get(g);
+    return `<details class="f cg" data-g="${esc(g)}"${open?' open':''}><summary>${esc(g)}<small>${l.length} ${l.length===1?'person':'people'}</small></summary><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th style="text-align:right">Books</th><th style="text-align:right">Dated entries</th></tr></thead><tbody>`+
+    l.map(c=>`<tr><td class="nm">${esc(c.name)}${Y?`<span class="act">${[c.by&&c.by[Y]?`${c.by[Y]} ${c.by[Y]===1?'entry':'entries'} in ${Y}`:'',offIn(c,Y)?'dates given '+(offIn(c,Y)[0]===offIn(c,Y)[1]?offIn(c,Y)[0]:offIn(c,Y).join('–')):'',`entries ${c.y0===c.y1?c.y0:c.y0+'–'+c.y1}`].filter(Boolean).join(' · ')}</span>`:''}</td><td>${c.sub?esc(c.sub)+': ':''}${esc(c.position)}${c.possrc?(/^https?:/.test(c.possrc)?(/britannica11\.org/.test(c.possrc)?` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Encyclopædia Britannica, 11th ed. (1910–11), article text at britannica11.org">dates: Britannica 1911`:` <a class="ref" href="${esc(c.possrc)}" target="_blank" rel="noopener" title="Dates of office checked against this page">dates: ${esc(new URL(c.possrc).hostname.replace(/^www\./,''))}`)+`</a>`:` <span class="ref" title="Encyclopaedia Britannica, 11th ed. (1910–11), volume:page">dates: ${esc(c.possrc.replace(/^EB1([12]) (\d+):(\d+).*/,(m,e,v,pg)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}, p. ${pg}`).replace(/^EB1([12]) (\d+).*/,(m,e,v)=>`Britannica ${e==='1'?'1911':'1922'}, vol. ${v}`))}</span>`):''}<span class="pages">${Object.entries(c.refs).filter(([,p])=>p.length).map(([b,p])=>esc((BK.find(x=>x.id===b)||{short:b}).short)+': pp. '+esc(compress(p))).join(' · ')||'mentioned in the text'}</span></td><td class="n" data-l="Books">${Object.keys(c.refs).filter(b=>c.refs[b].length).length}</td><td class="n" data-l="Dated entries">${c.n?`<button class="link" data-p="${c.idx}">${c.n} in chronology</button>`:'none'}</td></tr>`).join('')+
+    `</tbody></table></div></details>`}).join('')||`<p class="empty">${Y?'No one in the register is active in '+Y+(q?' with that search':'')+'.':'No one matches that search.'}</p>`;
 }
 function compress(p){const o=[];for(let i=0;i<p.length;i++){let j=i;while(j+1<p.length&&p[j+1]===p[j]+1)j++;o.push(j>i?`${p[i]}–${p[j]}`:`${p[i]}`);i=j}return o.join(', ')||'n/a'}
 
