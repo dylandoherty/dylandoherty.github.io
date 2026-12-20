@@ -73,3 +73,7 @@ style = "github-dark"
   name = "Chronology"
   weight = 3
   url = "/chronology/"
+[[menu.main]]
+  name = "PDF"
+  weight = 3
+  url = "/pdf/"
